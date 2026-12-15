@@ -1,4 +1,4 @@
-# Jarvis Voice
+# Jarvis Voice for Skydive
 
 A macOS menu bar app that reads Skydive replies aloud. Start with a built-in British voice, change the pace and electronic effect, or install a local neural voice. Speech synthesis runs on your Mac without a separate account or API key.
 
