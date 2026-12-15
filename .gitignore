@@ -1,0 +1,31 @@
+# Local builds and editor metadata
+/Build/
+.build/
+DerivedData/
+*.app/
+*.dSYM/
+.DS_Store
+._*
+.idea/
+.vscode/
+xcuserdata/
+
+# Local Python runtimes, speech models and generated audio
+__pycache__/
+*.py[cod]
+.venv/
+Neural-v1/
+*.onnx
+*.bin
+*.wav
+*.caf
+*.aiff
+
+# Local configuration and packaging
+.env
+.env.*
+*.log
+*.zip
+*.dmg
+*.p12
+*.mobileprovision

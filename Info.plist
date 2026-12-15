@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Jarvis Voice</string>
+	<key>CFBundleExecutable</key>
+	<string>JarvisVoice</string>
+	<key>CFBundleIconFile</key>
+	<string>Jarvis.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.kleindokja23.JarvisVoice</string>
+	<key>CFBundleName</key>
+	<string>Jarvis Voice</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.3</string>
+	<key>CFBundleVersion</key>
+	<string>4</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>Read non-editable text in Skydive for local speech.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Read text from Skydive’s own windows for local speech. The reader does not save images or send them anywhere.</string>
+</dict>
+</plist>
