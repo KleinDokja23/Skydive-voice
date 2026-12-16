@@ -72,6 +72,41 @@ struct Checks {
         update("",20.2)
         update("A short answer",20.4)
         update("A short answer",20.66,"A short answer")
+
+        // Feed two stable frames per reading, just as Auto-read does.
+        func revision(_ first: String, _ next: String, _ expected: String?) {
+            t = ReplyTracker()
+            update("", 0)
+            update(first, 1)
+            update(first, 1.4, first)
+            update(next, 2)
+            update(next, 2.4, expected)
+            update(next, 3)
+        }
+        revision("The meeting is on Monday at noon.", "The meeting is on Tuesday at noon.",
+                 "The meeting is on Tuesday at noon.")
+        update("The meeting is on Monday at noon.", 4)
+        update("The meeting is on Monday at noon.", 4.4, "The meeting is on Monday at noon.")
+        revision("The answer is 5.", "The answer is -5.", "The answer is -5.")
+        revision("The answer is 5.", "The answer is .5.", "The answer is .5.")
+        revision("The answer is −5.", "The answer is 5.", "The answer is 5.")
+        revision("The answer is 1", "The answer is 12.", "The answer is 12.")
+        revision("It costs 3.", "It costs 3.50.", "It costs 3.50.")
+        revision("Turn on the mic", "Turn on the microphone.", "Turn on the microphone.")
+        revision("I can", "I can't attend.", "I can't attend.")
+        revision("The first result", "The first result is -5.", "is -5.")
+        revision("First part done.", "FIRST PART DONE! -2 is next.", "-2 is next.")
+        revision("All clear. Check the totals.", "Check the totals. −3 is correct.", "−3 is correct.")
+        revision("Hello, again.", "HELLO AGAIN!", nil)
+        revision("The meeting is on Monday at noon.", "The meeting is on Monday at noon. Next item.",
+                 "Next item.")
+        update("The meeting is on Monday at noon.", 4)
+        update("The meeting is on Monday at noon.", 4.4)
+        // A transient OCR error should never be accepted.
+        update("The meeting is on Tuesday at noon.", 5)
+        update("The meeting is on Monday at noon. Next item.", 5.04)
+        update("The meeting is on Monday at noon. Next item.", 5.5)
+
         var echo=EchoGuard()
         echo.remember("Ready, sir.",at:10)
         check(echo.matches("Ready sir!",at:10.8),"direct reply echo")
@@ -81,6 +116,9 @@ struct Checks {
         check(echo.matches("My next answer is ready.",at:24.1),"duplicate event")
         echo.clear()
         check(!echo.matches("My next answer is ready.",at:24.2),"clearing echoes")
+        echo.remember("The answer is 5.",at:25)
+        check(!echo.matches("The answer is -5.",at:25.1),"a sign change is a correction")
+        check(!echo.matches("The answer is −5.",at:25.2),"a Unicode minus changes the answer")
         let tone=(0..<22050).map {Float(0.8*sin(2*Double.pi*210*Double($0)/22050))}
         let out=Signal.render(tone,hz:22050,colour:0.62)
         check(out != tone && out.count == tone.count,"effect and duration")

@@ -89,63 +89,78 @@ enum Words {
     }
 }
 
+// Compare whole words while retaining the original start of each spoken token.
+// UI labels use Words.key, which deliberately discards symbols such as minus.
+private struct ReplyWords {
+    private static let edges = CharacterSet(charactersIn: ",!?:;…。“”‘’\"'()[]{}")
+    let keys: [String]
+    let starts: [String.Index]
+
+    init(_ text: String) {
+        var keys = [String]()
+        var starts = [String.Index]()
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            var key = word.trimmingCharacters(in: Self.edges).lowercased()
+                .replacingOccurrences(of: "’", with: "'")
+                .replacingOccurrences(of: "−", with: "-")
+            // Ignore a sentence ending but keep the decimal point in ".5".
+            while key.last == "." { key.removeLast() }
+            guard !key.isEmpty else { continue }
+            keys.append(key)
+            starts.append(word.startIndex)
+        }
+        self.keys = keys
+        self.starts = starts
+    }
+
+    // A window may scroll up, leaving some words of the previous note in view.
+    // Require three matching words unless the entire previous note is present.
+    func overlap(after previous: [String]) -> Int {
+        if keys.starts(with: previous) { return previous.count }
+        var length = min(previous.count, keys.count)
+        while length >= 3 {
+            if previous.suffix(length).elementsEqual(keys.prefix(length)) { return length }
+            length -= 1
+        }
+        return 0
+    }
+}
+
 // The tracker has no dependency on the screen, speech service or wall clock.
 // An empty frame is distinct from a failed capture. Only the former clears old text.
 struct ReplyTracker {
     private var pending = ""
     private var since = 0.0
     private var lastNonempty = -100.0
-    private var accepted = ""
-    private var seen: [(String,Double)] = []
+    private var accepted = [String]()
     private var initial = true
 
     mutating func update(_ value:String, at now: Double) -> String? {
         let text = Words.filtered(value)
-        let k = Words.key(text)
         defer { initial = false }
-        if k.isEmpty {
+        if text.isEmpty {
             pending = ""
-            if now - lastNonempty > 1.1 { accepted = ""; seen.removeAll() }
+            if now - lastNonempty > 1.1 { accepted.removeAll() }
             return nil
         }
         lastNonempty = now
-        if initial { // A note already open when the user enables reading is not a new reply.
-            accepted = text
-            seen = [(k,now)]
+        if initial { // Skip the note already visible when the reader starts.
+            accepted = ReplyWords(text).keys
             return nil
         }
         if pending != text { pending = text; since = now; return nil }
         let complete = text.last.map { ".!?…”。".contains($0) } ?? false
         guard now-since >= (complete ? 0.085 : 0.235) else { return nil }
-        seen.removeAll { now - $0.1 > 18 }
-        let old = Words.key(accepted)
-        if old == k || seen.contains(where:{$0.0==k}) { return nil }
-        let oldWords = old.split(separator:" "), newWords = k.split(separator:" ")
-        if oldWords.starts(with:newWords), newWords.count >= 3 { return nil }
-        var speak = text
-        if !old.isEmpty {
-            if text.hasPrefix(accepted) {
-                speak = String(text.dropFirst(accepted.count))
-            } else {
-                var overlap = min(oldWords.count, newWords.count)
-                while overlap > 0 && !oldWords.suffix(overlap).elementsEqual(newWords.prefix(overlap)) { overlap -= 1 }
-                if overlap == oldWords.count || overlap >= 3 {
-                    // Use original word spans so punctuation and contractions survive.
-                    let spans = try! NSRegularExpression(pattern:#"[\p{L}\p{N}]+"#)
-                    let matches = spans.matches(in:text,range:NSRange(text.startIndex...,in:text))
-                    if overlap < matches.count, let range = Range(matches[overlap].range,in:text) { speak = String(text[range.lowerBound...]) }
-                    else { return nil }
-                } else if newWords.count >= 6, newWords.count == oldWords.count,
-                          zip(newWords,oldWords).filter({$0 != $1}).count <= 1,
-                          newWords.last == oldWords.last, newWords.last(where:{Int($0) != nil}) == oldWords.last(where:{Int($0) != nil}) {
-                    // Suppress a one-word OCR wobble in a longer, otherwise unchanged line.
-                    return nil
-                }
-            }
-        }
-        accepted = text
-        seen.append((k,now))
-        if seen.count > 30 { seen.removeFirst() }
+
+        let next = ReplyWords(text)
+        // Ignore unchanged text and frames that only retract the end of a note.
+        guard !next.keys.isEmpty, !accepted.starts(with: next.keys) else { return nil }
+        let overlap = next.overlap(after: accepted)
+        guard overlap < next.keys.count else { return nil }
+        // A stable edit, including growth within the last word, is a correction.
+        // Only cut off words that matched in full, never a character prefix.
+        let speak = overlap == 0 ? text : String(text[next.starts[overlap]...])
+        accepted = next.keys
         let cleaned = Words.speech(speak)
         return Words.key(cleaned).isEmpty ? nil : cleaned
     }
@@ -157,13 +172,13 @@ struct EchoGuard {
     private var last:[(String,Double)] = []
     mutating func remember(_ text:String, at t:Double) {
         last.removeAll {t - $0.1 > 12}
-        let k=Words.key(Words.speech(text))
+        let k=ReplyWords(Words.speech(text)).keys.joined(separator:" ")
         if !k.isEmpty {last.append((k,t))}
         if last.count > 10 {last.removeFirst()}
     }
     mutating func matches(_ text:String, at t:Double) -> Bool {
         last.removeAll {t - $0.1 > 12}
-        let k=Words.key(Words.speech(text))
+        let k=ReplyWords(Words.speech(text)).keys.joined(separator:" ")
         return last.contains {$0.0==k || (k.count>=18 && $0.0.hasPrefix(k+" "))}
     }
     mutating func clear() {last.removeAll()}
