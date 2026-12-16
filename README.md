@@ -8,10 +8,12 @@ Use an Apple silicon Mac with macOS 26 or later and Apple's Command Line Tools. 
 
 ```sh
 ./Build.command
-open Build/JarvisVoice.app
+open "$HOME/Library/Developer/JarvisVoice/Build/JarvisVoice.app"
 ```
 
-The build script compiles the Swift sources, signs the app locally, and verifies the signature. Quit any older copy before opening the new one. If you plan to move the app to Applications, do that before granting permissions.
+The build script compiles the Swift sources, signs the app locally and checks the final signature. It builds in your local Developer folder so iCloud Drive cannot add Finder metadata to the signed app when the project lives in Documents. Set `JARVIS_BUILD_DIR` to choose another local, unsynced output folder. Each build prints the app's location.
+
+If you built an earlier version, quit it and use the new path above. The old `Build/JarvisVoice.app` inside the checkout stays untouched. If you move the app to Applications, do that before granting permissions.
 
 Choose **Preview voice** to hear the current preset. Closing the window keeps the waveform icon in the menu bar. Use **Quit** to stop the app.
 
@@ -32,6 +34,8 @@ The window and menu also offer pause, resume, stop and replay. If a shortcut con
 ## Optional automatic reading
 
 Select a source, then switch on **Auto-read Skydive**. It starts off each time the app launches. The reader filters microphone mute and unmute notices. Use **Read now** for a reply that was already visible when you started.
+
+When a note grows by whole words, Auto-read speaks the new part. When a word or number changes, the reader repeats the corrected text so you hear the full value.
 
 | Source | How it gets text | macOS permission |
 | --- | --- | --- |
@@ -64,6 +68,6 @@ The optional installer needs internet access to fetch software and model files. 
 
 ## Development
 
-`Source/` contains the Swift app. `Resources/` contains the optional Python installer and speech worker. `Tests/` contains the reader checks. Run `./Tests/Run.command` for the standard checks, or add `--ocr` to include a synthetic note using Apple Vision. The checks do not download models.
+`Source/` contains the Swift app. `Resources/` contains the optional Python installer and speech worker. `Tests/` contains the reader checks. Run `./Tests/Run.command` for the standard checks. Add `--build` to verify a fresh build and a rebuild in a temporary home folder, or `--ocr` to read a synthetic note using Apple Vision. The checks do not download models.
 
 Maintained by [@KleinDokja23](https://github.com/KleinDokja23).
